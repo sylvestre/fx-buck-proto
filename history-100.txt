@@ -1,0 +1,112 @@
+409934e0534e    0/290  Revert "Bug 2101611 - Update libffi to version 3.8.3. r=spidermonkey-r
+90577187b9fe    0/290  Bug 2101611 - Update libffi to version 3.8.3. r=spidermonkey-reviewers
+f59d771f39dd  160/290  Bug 2100660 - Remove Error.isError feature check from test262. r=spide
+4bcfa82dd2f9  228/290  Bug 2100660 - Remove the javascript.options.experimental.error_iserror
+7e962b691810  228/290  Bug 2099086 - Adjust the ARM scratch register use in CollapseWasmFrame
+1f2b113ad758  228/290  Bug 2100579 - Add a use counter for super() in a direct eval in the co
+ff5ef2b15b77  228/290  Bug 2100579 - Add a use counter for super() in the heritage of a neste
+116fda010966  228/290  Bug 2100579 - Add a use counter for super() in the computed property n
+92f18759ae7d  228/290  Bug 2100579 - Allow the frontend to record use counters on the stencil
+c06de14927b3  228/290  Revert "Bug 2101428, Bug 2101424 - Enable ruff PLR0912 and PLR0915. r=
+1c89284a23fc  228/290  Bug 2078819 - Implement WebAssembly namespaceInstance method; r=rhunt
+29358accd8a8  228/290  Bug 2101424 - Part 4 - Silence ruff PLR0912, PLR0913 and PLR0915 in th
+cdd03269bfac  228/290  Bug 2101352 - Split Value tags with an arithmetic shift on x64. r=spid
+12892fd11cac    0/290  Bug 2101503 - Test the tag bits with tst in arm64 fallibleUnboxPtr. r=
+0099d71407aa  228/290  Bug 2098628 - Load value tags from the constant pool only in Ion code 
+b447a4a8d37a  290/290  Bug 2098944 - Move GeckoView off the deprecated Build.CPU_ABI and Buil
+abfa45c52f1a  228/290  Bug 2089967 - remove dead check r=spidermonkey-reviewers,iain
+46eea8a5fd7b    0/290  Bug 2096674 - Part 4: Convert every moz.yaml to vendoring stages. r=fi
+6583ad5872f4    0/290  Bug 2092978 - [riscv64] Only give veneers to the branches about to go 
+873c1b762247  228/290  Bug 2090830 - Part 3: Dispatch string-literal switches on the string l
+1f5696d9b7fd  228/290  Bug 2090830 - Part 2: Give each table switch its own lcov branch ID. r
+e97885ed9829  228/290  Bug 2090830 - Part 1: Factor out table switch emission in SwitchEmitte
+566ae78291ea  228/290  Bug 2082993 - Initialize StructuredPrinter::pendingIndent_. r=mgaudet
+4d36ad4e414a  228/290  Bug 2100329 - Part 2: Allow memory input in LSignExtendInt64 on 64-bit
+5db5fe1071c5  228/290  Bug 2100329 - Part 1: Introduce MacroAssembler::load{8,16}SignExtendTo
+b6610b8a27f9    0/290  Bug 2099840 - Part 2: Allow memory input in LExtendInt32ToInt64 on 64-
+f5c5dfbc0f65  228/290  Bug 2099840 - Part 1: Introduce per-arch MacroAssembler::load32ZeroExt
+033f040324eb  228/290  Bug 2098850 - Part 2: Reach JSContext fields through the context regis
+ca450a945012  228/290  Bug 2098850 - Part 1: Keep the JSContext in a register on arm64. r=spi
+affdfdb57d70   67/290  Bug 2098082 - Part 3: Test that wasm namespace imports get the module 
+217fc4c137e9  228/290  Bug 2098082 - Part 2: Update the step comments in WasmModuleExecute. r
+51d9bf2556ab  228/290  Bug 2098082 - Part 1: Import the module namespace for namespace bindin
+c5e4b6f66757    0/290  Revert "Bug 2096674 - Part 5: Apply ANGLE's patches with mach vendor. 
+4b2eb13390c1    0/290  Bug 2096674 - Part 4: Convert every moz.yaml to vendoring stages. r=fi
+f48abb1b7664  228/290  Bug 2066979 - Remove dependency on ENABLE_WASM_JSPI from public header
+6b6bc5d96823  228/290  Bug 2098180 part 3 - Compute BigInt products modulo a one-digit modulu
+2517c80b9823  228/290  Bug 2098180 part 2 - Add a fixed-size Crandall reduction for small div
+06f8b7b1e092  228/290  Bug 2098180 part 1 - Add fixed-size paths for BigInt remainders by sma
+f55794e4e335  228/290  Bug 2101115 - Apply all source notes at the target pc in SourceLocatio
+f368a3ac70ee  228/290  Bug 2096927 - Using empty() method instead of length for emptiness che
+8d245b59e832  228/290  Bug 2101035 - Skip pre-barriers in NativeObject::prepare{Slot,Element}
+213d3d7d97d4  228/290  Bug 2098439 - wasm::Table::tracePrivate: skip repeated instances when 
+db5852694b20  228/290  Bug 2088533 - Lock the JitcodeGlobalTable while the profiler resolves 
+d6ea59089770    0/290  Bug 2097151 - Fix alignment for posix_memalign. r=glandium
+c02f1acd9eda  289/290  Bug 2100921 - Allow calling free(nullptr) before malloc init. r=glandi
+7c7372f91598    2/290  Bug 2099876 - [loong64] Part 2: (Drive-by) Use proper dot matching in 
+364802198243    2/290  Bug 2099876 - [loong64] Part 1: Test for new "or rd, $zero, $zero" sha
+fb19506c9429  290/290  Bug 2094031 - Report futex waits made through syscall() to TSan as blo
+460a0c858a4d  228/290  Bug 2100653 - Define StoreHoleValueElement in MIROps.yaml. r=spidermon
+d19733d8bb38  228/290  Bug 2100653 - Define BigIntPtrBitNot in MIROps.yaml. r=spidermonkey-re
+8cb39f13f5e6  228/290  Bug 2100653 - Define AssertClass in MIROps.yaml. r=spidermonkey-review
+e89234cb3bd9  228/290  Bug 2089063 - Part 3: Add a fast path for instanceof on cross-compartm
+b4d70f088a34  228/290  Bug 2089063 - Part 2: Add a proxy handler hook for instanceof r=spider
+ed7c6ff2a934  228/290  Bug 2089063 - Part 1: Make @@hasInstance an interesting symbol r=spide
+19a6b6d07202  289/290  Bug 2084477 - p10. realloc keeps cells in their private arenas r=gland
+ef8fd7040cdf  290/290  Bug 2084477 - p9. Only include PHC.h when PHC is enabled r=glandium
+bd2a154dda7c  289/290  Bug 2084477 - p8. Remove CanonicalMalloc r=glandium
+7540ac8cfb27    0/290  Bug 2084477 - p7. Refactor use of Maybe<arena_id_t>& within PHC r=glan
+bb9132b7775c  289/290  Bug 2084477 - p6. Call PHC from mozjemalloc r=glandium
+8855c063c220    0/290  Bug 2084477 - p5. The PHCAllocation test shouldn't rely on realloc r=g
+658b3f5675af    0/290  Bug 2084477 - p4. The Jemalloc.InPlace test should check for success r
+9a6cbf4d5270  289/290  Bug 2084477 - p3. Remove unused phc_init declaration r=glandium
+df3ea409eabc  289/290  Bug 2084477 - p2. Refactor BaseAllocator::realloc() r=glandium
+a32195864fc8  289/290  Bug 2084477 - p1. Refactor BaseAllocator::malloc r=glandium
+5d0cdd127c29    1/290  Bug 2078804 - Add testcase. r=bvisness
+78ee91e0e1b3  228/290  Bug 2078804 - Only emit MWasmLoadInstance at uses when it is a bounds 
+69de8c83818c  289/290  Bug 2100052 - Don't increment notification counter if there are no wai
+b15f7796147d  228/290  Bug 2091144 - Adjust the stack pointer for ARM64 wasm traps. r=jseward
+8a3dd3cbe338  290/290  Bug 2099183 - Use futexes on Darwin. r=nika,xpcom-reviewers
+bd041fe6c8a4  228/290  Bug 2099123 - Part 3: Set the maximum nursery size for workers in the 
+52ce6ac709d2  228/290  Bug 2099123 - Part 1: Add separate nursery size prefs for DOM workers 
+c579880973fb  228/290  Bug 2099900 - Use a weak shape field for GuardDOMExpandoMissingOrGuard
+efadd0eb3c3b  228/290  Bug 2098443 - part 3: wasm: document the JSPI stack layout of the JIT 
+8e9df7550618  228/290  Bug 2098443 - part 2: wasm: remove the dead JIT exit fallback-entry ma
+da0f75d7c4ac  228/290  Bug 2098443 - part 1: wasm: let JIT exits run on JSPI continuation sta
+64255a852251  228/290  Bug 2099540 - Test a copy of the zone's marking barrier flag in the JS
+f99e10d221ca  228/290  Bug 2099141 - Part 1: Set JSCLASS_PRESERVES_WRAPPER also for DOM proxi
+62c2442072fc    1/290  Bug 2089774 - Add test. r=iain
+52bf837b2dc5    1/290  Bug 2091136 - Add test. r=iain
+755d773b050b    2/290  Bug 2091345 - Add tests. r=spidermonkey-reviewers,iain
+93ddf5ea7fe1    2/290  Bug 2073268 - Add tests. r=iain
+7ddaacc32b76  227/290  Bug 2091213 - [riscv64] Keep call targets out of t0, which pops the re
+f4a0cf2ff3b3  289/290  Bug 2097870 - p9. Thread-local arenas also have encrypted IDs r=glandi
+e1c555812338  289/290  Bug 2097870 - p8. Guarentee that private arena IDs are never 0 r=gland
+006504e92633  289/290  Bug 2097870 - p7. Use std::rotr for the bit rotation idiom r=glandium
+a69d96b66875  289/290  Bug 2097870 - p6. Arena IDs should be uintptr_t r=glandium
+bbeaba693cf1  289/290  Bug 2097870 - p5. Remove unnecessary lock annotation r=glandium
+6634bad16852  289/290  Bug 2097870 - p4. Set the arena id key and rotation during initialisat
+6d6960a6a83f  289/290  Bug 2097870 - p3. Handle failures from CreateArena() r=glandium
+1daa6e43b95c  289/290  Bug 2097870 - p2. Remove unused GetById parameter r=glandium
+a437228fb4ea  289/290  Bug 2097870 - p1. Refactor ArenaCollection::Init() r=glandium
+7a8b43b9bb6d  289/290  Bug 2099982 - Add causal flow marker field formats. r=profiler-reviewe
+2402dea7835c  228/290  Bug 2100024: Avoid unnecessary test in Array.unshift r=spidermonkey-re
+8b47b6dbffd9    0/290  Bug 2096642 - Fix typo in unit test. r=profiler-reviewers,canova
+ce5c1097c33e  228/290  Bug 2096642 - Key UniqueJSONStrings by the string, not its hash. r=pro
+a8e291130f60  228/290  Bug 2096642 - Fix typo in docs. r=profiler-reviewers,canova
+70ee9ed6bb4a  228/290  Bug 2091153 - Inline static reads in classes with an explicit construc
+55ae858c5456  290/290  Bug 2071748 - Remove the Ion instruction reordering pass. r=iain
+cf341af5623d    4/290  Bug 2044606 - Add tests. r=mgaudet
+92ef1e504dd9    1/290  Bug 2052207 - Add test. r=mgaudet
+
+100 commits, median 228 of 290 test targets
+    0 targets: 13 commits
+    1 targets: 4 commits
+    2 targets: 4 commits
+    4 targets: 1 commits
+   67 targets: 1 commits
+  160 targets: 1 commits
+  227 targets: 1 commits
+  228 targets: 52 commits
+  289 targets: 18 commits
+  290 targets: 5 commits

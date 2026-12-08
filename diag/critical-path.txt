@@ -1,0 +1,28 @@
+Showing critical path from: /tmp/b2bin/buck2 build //:
+ start_offset      total    waiting       user  potential kind name category identifier execution_kind
+            0       2434          0          0          0 buckd_command_init    
+         2434       1535          0          0          0 file-watcher-wait    
+         3969       1120          0          0          0 other-command-start-overhead    
+         5089          0       2139          0          0 waiting unknown   
+         7228          0                     0          0 matched_configuration_settings    
+         7228          0        565          0          0 waiting unknown   
+         7794          0                     0          0 configure_target    
+         7794          0          6          0          0 waiting unknown   
+         7800        561                   561         67 analysis root//:h_js_src_builtin_temporal (<unspecified>)   
+         8362          0       6435          0          0 waiting for_deps   
+        14797          0         10          0          0 waiting unknown   
+        14807       3087                  3087        601 analysis root//:o_obj_buck2_proto_js_js_src_builtin_temporal (<unspecified>)   
+        17895          0     279446          0          0 waiting for_deps   
+       297342          0     175204          0          0 waiting unknown   
+       472546   76412236               4503744     990269 action root//:o_obj_buck2_proto_js_js_src_builtin_temporal (<unspecified>) cxx_compile obj-buck2-proto-js/js/src/builtin/temporal/Unified_cpp_builtin_temporal0.cpp ACTION_EXECUTION_KIND_LOCAL
+     76884782          0       1323          0          0 waiting unknown   
+     76886106        482                   421        482 action root//:a_libjs_static.a (<unspecified>) write objs.list ACTION_EXECUTION_KIND_SIMPLE
+     76886589          0        240          0          0 waiting unknown   
+     76886830     685936                309180     685936 action root//:a_libjs_static.a (<unspecified>) archive  ACTION_EXECUTION_KIND_LOCAL
+     77572767          0        375          0          0 waiting unknown   
+     77573142     759445                477150      43674 action root//:js (<unspecified>) link  ACTION_EXECUTION_KIND_LOCAL
+     78332587          0        114          0          0 waiting unknown   
+     78332702          0         74          0          0 waiting materializer_prepare   
+     78332776       7343                  7343       7343 materialization root//:js (<unspecified>)  js 
+     78340120          0       3216          0          0 waiting unknown_final_work   
+     78343336       1685          0          0          0 compute-critical-path    

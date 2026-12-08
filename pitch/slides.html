@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Buck2 for Firefox</title>
+<style>
+:root {
+  --bg: #0b0b0b; --card: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+  --line: #303030; --make: #338ced; --buck: #e76624; --good: #53c556;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+  font: 22px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.slide { position: absolute; inset: 0; padding: 64px 88px; display: none; flex-direction: column; justify-content: center; }
+.slide.on { display: flex; }
+h1 { font-size: 56px; line-height: 1.1; margin: 0 0 20px; font-weight: 700; }
+h2 { font-size: 38px; margin: 0 0 28px; font-weight: 650; }
+p, li { color: var(--ink); }
+.muted { color: var(--ink-2); }
+ul { margin: 0; padding-left: 1.1em; }
+li { margin: 0 0 14px; }
+.kicker { color: var(--ink-2); font-size: 18px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 14px; }
+.big { display: flex; gap: 48px; margin: 12px 0 28px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 28px; min-width: 250px; }
+.stat .n { font-size: 52px; font-weight: 700; line-height: 1.1; }
+.stat .l { color: var(--ink-2); font-size: 18px; margin-top: 6px; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px 28px; }
+.box h3 { margin: 0 0 12px; font-size: 24px; }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; background: #262626; padding: 1px 6px; border-radius: 5px; }
+img.chart { max-height: 70vh; max-width: 100%; border-radius: 12px; align-self: center; }
+.foot { position: fixed; bottom: 22px; right: 32px; color: var(--ink-2); font-size: 16px; font-variant-numeric: tabular-nums; }
+.flow { display: flex; align-items: center; gap: 14px; margin: 8px 0 30px; flex-wrap: wrap; }
+.flow .step { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; font-size: 19px; }
+.flow .step small { display: block; color: var(--ink-2); font-size: 15px; }
+.flow .arrow { color: var(--ink-2); font-size: 26px; }
+pre { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; font: 17px/1.5 ui-monospace, "SF Mono", Menlo, monospace; margin: 0 0 14px; white-space: pre-wrap; }
+pre .c { color: var(--ink-2); }
+table { border-collapse: collapse; font-size: 19px; }
+td, th { padding: 7px 18px 7px 0; text-align: left; border-bottom: 1px solid var(--line); }
+th { color: var(--ink-2); font-weight: 500; }
+td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; font-size: 15px; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink-2); margin-left: 8px; vertical-align: middle; }
+</style>
+</head>
+<body>
+
+<section class="slide on">
+  <div class="kicker">Firefox build system</div>
+  <h1>Buck2 builds SpiderMonkey<br>from our own moz.build files</h1>
+  <p class="muted">A working prototype, measured against Make on the same machine.</p>
+</section>
+
+<section class="slide">
+  <h2>The problem</h2>
+  <ul>
+    <li>Make decides what to rebuild from <b>file dates</b>, so a branch switch or rebase can recompile hundreds of files that didn't change.</li>
+    <li>The build runs in <b>tiers</b> (export, then compile, then link), and each tier waits for the previous one.</li>
+    <li>When a build is slow or wrong, there is <b>no tool to ask why</b>.</li>
+    <li>Sharing build results between CI and developers relies on sccache bolted on from outside.</li>
+    <li>Nothing links a code change to the tests it can break, so we run whole suites or guess.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>How it works</h2>
+  <div class="flow">
+    <div class="step">moz.build<small>unchanged</small></div><div class="arrow">→</div>
+    <div class="step">mozbuild frontend<small>same data as Make</small></div><div class="arrow">→</div>
+    <div class="step"><code>gen_buck.py</code><small>new backend</small></div><div class="arrow">→</div>
+    <div class="step"><code>BUCK.moz</code><small>one build file</small></div><div class="arrow">→</div>
+    <div class="step">Buck2 + <code>moz.bzl</code><small>our own rules</small></div>
+  </div>
+  <ul>
+    <li>One target per compile unit, with its exact flags. Headers are found through the compiler's <b>dep files</b>, not guessed.</li>
+    <li><code>dist/include</code>, static libraries and programs are targets too, so the graph runs <b>from a source line to a binary</b>.</li>
+    <li>Tests are targets that depend on the binary they run: per suite directory, and per test file.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>What we built</h2>
+  <div class="big">
+    <div class="stat"><div class="n">198</div><div class="l">lines of Starlark rules</div></div>
+    <div class="stat"><div class="n">505</div><div class="l">line generator from moz.build</div></div>
+    <div class="stat"><div class="n">0</div><div class="l">build files rewritten by hand</div></div>
+  </div>
+  <ul>
+    <li>696 C/C++/asm units, 2 static libraries, 65 programs: the <code>js</code> shell and its tests.</li>
+    <li><code>dist/include</code> rebuilt from <code>EXPORTS</code>: the same 651 headers as Make's.</li>
+    <li>290 test targets (jit-test, jstests, jsapi-tests, unit tests), plus one per test file: <b>65,462</b>.</li>
+    <li>The Buck2-built shell passes <b>1,539 / 1,539</b> <code>basic</code> jit-tests.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>The numbers</h2>
+  <img class="chart" src="../chart.png" alt="Bar chart of build times. Cold: Make 73.3 s, Buck2 78.4 s. No-op: 5.2 s vs 1.7 s. touch Assertions.h: 66.1 s vs 1.7 s. Edit JSContext.h: 64.2 s vs 63.1 s. Edit CacheIRCompiler.h: 15.2 s vs 20.4 s. Edit Array.cpp: 8.0 s vs 5.4 s.">
+</section>
+
+<section class="slide">
+  <h2>Win 1: no wasted rebuilds</h2>
+  <div class="big">
+    <div class="stat"><div class="n">66.1 s</div><div class="l">Make after <code>touch Assertions.h</code> (233 objects)</div></div>
+    <div class="stat"><div class="n" style="color:var(--good)">1.7 s</div><div class="l">Buck2, 0 commands</div></div>
+  </div>
+  <ul>
+    <li>Buck2 compares <b>contents</b>, not dates.</li>
+    <li>Branch switches, rebases and <code>git checkout</code> stop triggering rebuilds.</li>
+    <li>A no-op build is <b>0.04 s</b> on an unchanged tree.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>Win 2: tests follow the code</h2>
+  <p class="muted" style="margin-top:0">From a list of changed files to the tests that can see them.</p>
+  <table>
+    <tr><th>Changed</th><th>Resolved through</th><th>Selects</th></tr>
+    <tr><td>a test file</td><td>its own target</td><td>that file only</td></tr>
+    <tr><td><code>Array.cpp</code></td><td>owning unit → library → <code>js</code></td><td>every suite using <code>js</code></td></tr>
+    <tr><td>a header</td><td>dep files of the last build</td><td>units that really include it</td></tr>
+    <tr><td><code>builtin/*.js</code>, Rust</td><td>generated file, prebuilt lib</td><td>what they feed</td></tr>
+    <tr><td><code>moz.build</code></td><td>build system</td><td>everything</td></tr>
+  </table>
+  <p style="margin-top:26px">Dep files are what make it precise. <code>mfbt/SplayTree.h</code>: <b>1</b> target instead of 290 with globs. <code>mfbt/tests/TestUtf8.cpp</code>: <b>1</b> instead of 289.</p>
+</section>
+
+<section class="slide">
+  <h2>Win 3: run one test, in 0.3 s</h2>
+  <div class="big">
+    <div class="stat"><div class="n">15.5 s</div><div class="l">the <code>module-code</code> directory, 771 files</div></div>
+    <div class="stat"><div class="n" style="color:var(--good)">0.3 s</div><div class="l">the one test262 file that changed</div></div>
+  </div>
+  <ul>
+    <li>Over the last <b>100 SpiderMonkey commits</b>, the 9 test-only ones select <b>1 to 4 files</b> each.</li>
+    <li>Engine changes still select the suites using <code>js</code> (228 of 290 targets); shared headers almost everything.</li>
+    <li>9,643 jit-test and 55,819 jstests targets load in 0.05 s on a warm daemon.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>The limit: linked is not executed</h2>
+  <p class="muted" style="margin-top:0">Buck2 knows what goes into a binary, not what each test runs. Every JS test uses <code>js</code>, every mochitest uses <code>libxul</code>, so engine code still selects almost everything.</p>
+  <table>
+    <tr><th>Fix</th><th>How</th><th>Trade-off</th></tr>
+    <tr><td><b>Coverage</b></td><td>record the files each test executes</td><td>most precise; goes stale, misses new call paths</td></tr>
+    <tr><td><b>Entry points</b></td><td>test uses <code>navigator.permissions</code> → WebIDL → <code>Permissions.cpp</code></td><td>cheap, never stale; misses indirect calls</td></tr>
+    <tr><td><b>History</b></td><td>what broke before when these files changed (bugbug, <code>mach try auto</code>)</td><td>no build data needed; learns slowly</td></tr>
+  </table>
+  <p style="margin-top:26px">Buck2 can carry these maps as inputs and build the coverage variant without a separate objdir. Selected tests before landing, full runs on integration branches as the safety net.</p>
+</section>
+
+<section class="slide">
+  <h2>Win 4: the build explains itself</h2>
+  <ul>
+    <li><code>buck2 log critical-path</code>: the slow cold build was compiles <b>queueing</b> for a slot (4.5 s of work inside 76 s), not one slow file.</li>
+    <li><code>buck2 log what-ran</code>: the exact command for any of the build's 763 actions, ready to paste into a shell.</li>
+    <li><code>buck2 audit dep-files</code>: which headers a unit really used. It found a dependency bug in the prototype within minutes.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>Using it</h2>
+<pre><span class="c"># generate the build file from moz.build</span>
+./mach python artifacts/buck2-proto/gen_buck.py obj-buck2-proto-js ALL
+
+<span class="c"># build, test a directory, test one file</span>
+buck2 build //:js
+buck2 test //:jittest_basic
+buck2 test //:jstestfile_test262/language/module-code/eval-export-dflt-cls-named-semi.js
+
+<span class="c"># the tests my change can affect, and run them</span>
+affected_tests.py --git HEAD~1..HEAD --run</pre>
+  <p class="muted">Full guide: <code>artifacts/buck2-proto/README.md</code></p>
+</section>
+
+<section class="slide">
+  <h2>What's next <span class="tag">not yet measured</span></h2>
+  <ul>
+    <li><b>One cache for CI and every developer</b> through the remote-execution protocol, so reverts, bisects and fresh checkouts stop recompiling.</li>
+    <li><b>Rust and C++ in one graph</b>, instead of cargo as a black box.</li>
+    <li><b>Debug, opt and cross builds side by side</b>, without separate objdirs.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>The honest costs</h2>
+  <div class="vs">
+    <div class="box"><h3>Today</h3>
+      <ul>
+        <li>Cold builds about 5 s slower.</li>
+        <li>Restarting the daemon costs a full rebuild by default (5.9&nbsp;s with an opt-in SQLite cache).</li>
+        <li>Daemon: 360&nbsp;MB of memory, peaking at 1&nbsp;GB.</li>
+        <li><code>buck-out</code> 4.3&nbsp;GB, against a 3.1&nbsp;GB objdir.</li>
+        <li>Needs watchman on a tree this size.</li>
+        <li><code>buck2 test</code> doesn't cache test results.</li>
+      </ul>
+    </div>
+    <div class="box"><h3>To solve</h3>
+      <ul>
+        <li>Rust and generated files still come from Make.</li>
+        <li>Distros don't ship Buck2: vendor it and bootstrap it from <code>mach</code>.</li>
+        <li>That means a snapshot that builds with Rust 1.95 and no prebuilt <code>protoc</code>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Low risk by design</h2>
+  <ul>
+    <li>Buck2 is <b>one more mozbuild backend</b>. <code>moz.build</code> files stay the source of truth.</li>
+    <li>Make stays the default and keeps serving distros and ESR.</li>
+    <li>We switch only when the numbers say so.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="kicker">The ask</div>
+  <h1>Phase 2: a full desktop build</h1>
+  <ul>
+    <li>Rust per crate, generated files and shared libraries in Buck2.</li>
+    <li>A shared cache, measured against sccache.</li>
+    <li>Test selection on try, compared with what <code>mach try auto</code> picks.</li>
+    <li>Coverage-based selection on SpiderMonkey: how far <code>Array.cpp</code> drops below 228 targets, and what it misses.</li>
+    <li class="muted">[TODO: staffing and duration]</li>
+  </ul>
+</section>
+
+<div class="foot" id="foot"></div>
+<script>
+const slides = [...document.querySelectorAll(".slide")];
+let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+const show = () => {
+  slides.forEach((s, k) => s.classList.toggle("on", k === i));
+  document.getElementById("foot").textContent = `${i + 1} / ${slides.length}`;
+  history.replaceState(null, "", "#" + (i + 1));
+};
+addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) i = Math.min(slides.length - 1, i + 1);
+  else if (["ArrowLeft", "PageUp"].includes(e.key)) i = Math.max(0, i - 1);
+  else return;
+  e.preventDefault(); show();
+});
+addEventListener("click", e => { i = e.clientX > innerWidth / 3 ? Math.min(slides.length - 1, i + 1) : Math.max(0, i - 1); show(); });
+show();
+</script>
+</body>
+</html>

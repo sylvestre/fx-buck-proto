@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Make vs Buck2 — SpiderMonkey build prototype</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11,11,11,0.10);
+  --series-1: #257de0;
+  --series-2: #f47230;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --series-1: #338ced; --series-2: #e76624;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --series-1: #338ced; --series-2: #e76624;
+}
+body { margin: 0; }
+.viz-root { background: var(--page); color: var(--text-primary); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px; min-height: 100vh; box-sizing: border-box; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; max-width: 880px; margin: 0 auto; }
+h1 { font-size: 18px; margin: 0 0 4px; font-weight: 600; }
+.sub { color: var(--text-secondary); margin: 0 0 16px; }
+.legend { display: flex; gap: 20px; color: var(--text-secondary); font-size: 13px; margin-bottom: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+svg text { font-family: inherit; }
+.tick { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.cat { fill: var(--text-primary); font-size: 13px; }
+.catsub { fill: var(--text-secondary); font-size: 12px; }
+.val { fill: var(--text-primary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.note { fill: var(--text-secondary); font-size: 12px; font-style: italic; }
+.hit { fill: transparent; cursor: default; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); display: none; white-space: nowrap; }
+#tip b { font-weight: 600; }
+.foot { color: var(--text-secondary); font-size: 12px; margin-top: 12px; }
+details { margin-top: 12px; }
+summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+table { border-collapse: collapse; margin-top: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { padding: 4px 12px; text-align: right; border-bottom: 1px solid var(--grid); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <div class="card">
+    <h1>Buck2 wins when nothing really changed, not when you compile</h1>
+    <p class="sub">Wall time to rebuild the SpiderMonkey shell plus tests (65 programs, 696 C/C++ units), 16 cores, no sccache. Lower is better.</p>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw" style="background:var(--series-1)"></i>Make (mach build binaries)</span>
+      <span><i class="sw" style="background:var(--series-2)"></i>Buck2 (prototype)</span>
+    </div>
+    <svg id="chart" role="img" aria-labelledby="chart-desc" width="100%" viewBox="0 0 832 430"></svg>
+    <p id="chart-desc" class="foot">Cold build: Make 73.3 s, Buck2 78.4 s. No-op: 5.2 s vs 1.7 s. Touch Assertions.h without changing it: 66.1 s vs 1.7 s. Real header and source edits take about the same time in both. Edit rows are the mean of the edit and revert runs.</p>
+    <details>
+      <summary>Show data table</summary>
+      <table id="tbl"><thead><tr><th>Scenario</th><th>Make (s)</th><th>Buck2 (s)</th><th>Make objects / Buck2 commands</th></tr></thead><tbody></tbody></table>
+    </details>
+  </div>
+  <div id="tip" role="tooltip"></div>
+</div>
+<script>
+const data = [
+  { name: "Cold build", sub: "compile + link everything", make: 73.3, buck: 78.4, units: "698 / 763" },
+  { name: "No-op rebuild", sub: "nothing changed", make: 5.2, buck: 1.7, units: "0 / 0" },
+  { name: "touch Assertions.h", sub: "date changes, content doesn't", make: 66.1, buck: 1.7, units: "233 / 0" },
+  { name: "Edit JSContext.h", sub: "widely included header", make: 64.2, buck: 63.1, units: "129 / 129" },
+  { name: "Edit CacheIRCompiler.h", sub: "narrow header, noisy runs", make: 15.2, buck: 20.4, units: "9 / 9" },
+  { name: "Edit Array.cpp", sub: "one source file", make: 8.0, buck: 5.4, units: "1 / 1" },
+];
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("chart");
+const W = 832, left = 190, right = 56, padTop = 8, rowH = 66, barH = 20, gap = 2;
+const xMax = 80, plotW = W - left - right;
+const x = v => left + (v / xMax) * plotW;
+const el = (tag, attrs, text) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  svg.appendChild(n);
+  return n;
+};
+const plotBottom = padTop + rowH * data.length;
+for (let t = 0; t <= xMax; t += 10) {
+  el("line", { x1: x(t), x2: x(t), y1: padTop, y2: plotBottom, stroke: t ? "var(--grid)" : "var(--axis)", "stroke-width": 1 });
+  el("text", { x: x(t), y: plotBottom + 18, "text-anchor": "middle", class: "tick" }, t);
+}
+el("text", { x: left + plotW / 2, y: plotBottom + 38, "text-anchor": "middle", class: "tick" }, "seconds");
+
+// Bar anchored at the baseline, 4px rounded data end.
+const bar = (x0, y, w, h, fill) => {
+  const r = Math.min(4, w);
+  const d = `M${x0},${y} H${x0 + w - r} Q${x0 + w},${y} ${x0 + w},${y + r} V${y + h - r} Q${x0 + w},${y + h} ${x0 + w - r},${y + h} H${x0} Z`;
+  return el("path", { d, fill });
+};
+const tip = document.getElementById("tip");
+data.forEach((d, i) => {
+  const y0 = padTop + i * rowH + (rowH - (2 * barH + gap)) / 2;
+  el("text", { x: left - 12, y: y0 + barH - 4, "text-anchor": "end", class: "cat" }, d.name);
+  el("text", { x: left - 12, y: y0 + barH + gap + 14, "text-anchor": "end", class: "catsub" }, d.sub);
+  [["make", "var(--series-1)", "Make"], ["buck", "var(--series-2)", "Buck2"]].forEach(([k, fill, label], j) => {
+    const y = y0 + j * (barH + gap);
+    const w = Math.max(x(d[k]) - left, 1.5);
+    bar(left + 0.5, y, w, barH, fill);
+    el("text", { x: left + w + 6, y: y + barH - 6, class: "val" }, d[k].toFixed(1) + " s");
+  });
+  const hit = el("rect", { x: 0, y: padTop + i * rowH, width: W, height: rowH, class: "hit" });
+  hit.addEventListener("mousemove", e => {
+    tip.innerHTML = `<b>${d.name}</b><br>Make: ${d.make.toFixed(1)} s<br>Buck2: ${d.buck.toFixed(1)} s<br>Make objects / Buck2 commands: ${d.units}`;
+    tip.style.display = "block";
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px";
+    tip.style.top = (e.clientY + 14) + "px";
+  });
+  hit.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+});
+const tb = document.querySelector("#tbl tbody");
+for (const d of data) {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td>${d.name}</td><td>${d.make.toFixed(1)}</td><td>${d.buck.toFixed(1)}</td><td>${d.units}</td>`;
+  tb.appendChild(tr);
+}
+</script>
+</body>
+</html>
