@@ -1,7 +1,72 @@
 # Buck2 prototype for SpiderMonkey
 
 Builds the SpiderMonkey shell and its tests with Buck2, from the existing
-`moz.build` files, and selects the tests a change can affect.
+`moz.build` files, and selects the tests a change can affect. Nothing in the
+Firefox tree is rewritten by hand: a new mozbuild backend generates the Buck2
+build file, and our own Starlark rules (no Meta prelude) turn it into commands.
+
+## Why
+
+- Make decides what to rebuild from file dates, so branch switches and
+  rebases recompile files whose contents didn't change.
+- When a build is slow or wrong, there is no tool to ask why.
+- Nothing links a code change to the tests it can break.
+
+## Results
+
+Standalone debug SpiderMonkey, 16 cores, no sccache, against
+`./mach build binaries` on the same machine:
+
+| Scenario | Make | Buck2 |
+|---|---|---|
+| Cold build | 73.3 s | 78.4 s |
+| No-op rebuild | 5.2 s | 1.7 s |
+| `touch mfbt/Assertions.h`, no content change | 66.1 s (233 objects) | 1.7 s (0 commands) |
+| Edit `js/src/vm/JSContext.h` | 64.2 s | 63.1 s |
+| Edit `js/src/builtin/Array.cpp` | 8.0 s | 5.4 s |
+
+- **Correct:** the Buck2-built `js` passes all 1,539 `basic` jit-tests.
+- **Same headers:** `dist/include` is rebuilt from `EXPORTS` with the same 651 headers as Make.
+- **Real edits cost the same:** the compiler is the bottleneck in both.
+- **Survives a reboot:** with `buck2.sqlite_dep_file_state`, the first build after a reboot took 27 s, mostly watchman indexing, and recompiled nothing.
+
+Test selection, from changed files to test targets:
+
+| Changed file | Selected | Matching by directory |
+|---|---|---|
+| `js/src/jsapi-tests/testDebugger.cpp` | 1 (`jsapitests`) | 228 |
+| `mfbt/tests/TestUtf8.cpp` | 1 (`cppunit_TestUtf8`) | 289 |
+| `mfbt/SplayTree.h` | 1 | 290 |
+| a test262 file | that file: 0.3 s, against 15.5 s for its directory | |
+| `js/src/builtin/Array.cpp` | 228 of 290: everything that runs `js` | 228 |
+
+Over the last 100 SpiderMonkey commits, test-only commits select 1 to 4 files.
+Engine changes still select every suite using `js`: the graph knows what is
+linked into a binary, not what each test executes. Coverage data is the
+obvious next step (see `pitch/slides.html`, "The limit").
+
+## How it works
+
+```
+moz.build ─▶ mozbuild frontend ─▶ gen_buck.py ─▶ BUCK.moz ─▶ Buck2 + rules/moz.bzl
+             (same data as Make)   (new backend)                 │
+                                                                 ├─▶ compile units ─▶ .a ─▶ js, jsapi-tests, ...
+                                                                 └─▶ test targets (per directory, per file)
+```
+
+1. `gen_buck.py` subclasses the compile-database backend, so it reuses the exact per-file flags, `EXPORTS` and link lines Make uses.
+2. Each compile unit is one target. `rules/cc_wrapper.py` adds `-MD`, and the result becomes a Buck2 dep file, so only the headers a unit really included are inputs.
+3. `dist/include`, the static libraries and the programs are targets too, so the graph goes from a source file to a binary.
+4. Tests are targets that depend on the binary they run. `moz_test_files` globs the test directories when Buck2 loads the build file, giving one target per test file.
+5. `affected_tests.py` walks the graph backwards: Buck2 `owner`/`rdeps` queries for sources and tests, the dep files of the last build for headers, and `graph-map.json` for generated files and prebuilt Rust.
+
+## Status
+
+A prototype, not a patch. Rust and generated files still come from Make's
+objdir, there are no shared libraries, and commands use absolute toolchain
+paths. See [Known limits](#known-limits). The pitch material is in `pitch/`:
+`one-pager.md`, `slides.html` (open in a browser, arrow keys to navigate) and
+`post.md`.
 
 This directory is its own git repository, checked out as
 `artifacts/buck2-proto` inside a Firefox tree (Firefox ignores `artifacts/`).
